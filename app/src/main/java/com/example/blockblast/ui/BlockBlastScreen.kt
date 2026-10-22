@@ -1,5 +1,8 @@
 package com.example.blockblast.ui
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -20,8 +24,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -48,17 +55,43 @@ fun BlockBlastScreen(
     var boardCellSizePx by remember { mutableFloatStateOf(0f) }
     var isSettingsOpen by remember { mutableStateOf(false) }
 
+    // Slow 2-second gray-out transition for puzzle blocks when game ends
+    val gameOverGrayAnim = remember { Animatable(0f) }
+    var isEndingScreenVisible by remember { mutableStateOf(false) }
+
+    LaunchedEffect(gameState.isGameOver) {
+        if (gameState.isGameOver) {
+            isEndingScreenVisible = false
+            gameOverGrayAnim.snapTo(0f)
+            // Pomalé 2-sekundové zošednutie kociek
+            gameOverGrayAnim.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = 2000, easing = LinearOutSlowInEasing)
+            )
+            // Následne zobrazenie ending screenu
+            isEndingScreenVisible = true
+        } else {
+            gameOverGrayAnim.snapTo(0f)
+            isEndingScreenVisible = false
+        }
+    }
+
+    var rootOffset by remember { mutableStateOf(Offset.Zero) }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black)
-            .statusBarsPadding()
-            .navigationBarsPadding(),
+            .onGloballyPositioned { coordinates ->
+                rootOffset = coordinates.positionInRoot()
+            },
         contentAlignment = Alignment.TopCenter
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
                 .widthIn(max = 480.dp)
                 .padding(vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -82,6 +115,7 @@ fun BlockBlastScreen(
                 BlockBlastBoard(
                     gameState = gameState,
                     dragState = dragState,
+                    grayFactor = gameOverGrayAnim.value,
                     onBoardPositioned = { bounds, cellSize ->
                         boardBounds = bounds
                         boardCellSizePx = cellSize
@@ -98,6 +132,7 @@ fun BlockBlastScreen(
             PieceTrayView(
                 gameState = gameState,
                 dragState = dragState,
+                grayFactor = gameOverGrayAnim.value,
                 canPieceFit = { piece ->
                     viewModel.canPieceFitAnywhere(piece, gameState.grid)
                 },
@@ -110,6 +145,9 @@ fun BlockBlastScreen(
                 onEndDrag = {
                     viewModel.endDrag()
                 },
+                onCancelDrag = {
+                    viewModel.cancelDrag()
+                },
                 onSelectPiece = { index ->
                     viewModel.selectPieceForTap(index)
                 }
@@ -121,7 +159,8 @@ fun BlockBlastScreen(
             DraggingPieceOverlay(
                 dragState = dragState,
                 boardCellSizePx = boardCellSizePx,
-                liftOffsetPx = liftOffsetPx
+                liftOffsetPx = liftOffsetPx,
+                rootOffset = rootOffset
             )
         }
 
@@ -141,16 +180,22 @@ fun BlockBlastScreen(
             onToggleGridBorder = { viewModel.toggleGridBorder() },
             isPuzzleBorderEnabled = gameState.isPuzzleBorderEnabled,
             onTogglePuzzleBorder = { viewModel.togglePuzzleBorder() },
-            onRestartGame = { viewModel.restartGame() },
+            onRestartGame = {
+                isEndingScreenVisible = false
+                viewModel.restartGame()
+            },
             onDismiss = { isSettingsOpen = false }
         )
 
-        // 6. Game Over Modal
+        // 6. Game Over Modal (appears after 2-second gray-out puzzle animation finishes)
         GameOverOverlay(
-            isVisible = gameState.isGameOver,
+            isVisible = isEndingScreenVisible,
             score = gameState.score,
             highScore = gameState.highScore,
-            onRestartClicked = { viewModel.restartGame() }
+            onRestartClicked = {
+                isEndingScreenVisible = false
+                viewModel.restartGame()
+            }
         )
     }
 }

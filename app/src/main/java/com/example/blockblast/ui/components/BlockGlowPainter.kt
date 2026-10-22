@@ -19,7 +19,8 @@ fun DrawScope.drawGlowingWhiteBlock(
     glowAlpha: Float = 0.35f,
     scale: Float = 1f,
     isBlasting: Boolean = false,
-    alpha: Float = 1f
+    alpha: Float = 1f,
+    grayFactor: Float = 0f
 ) {
     val scaledSize = Size(size.width * scale, size.height * scale)
     val center = Offset(topLeft.x + size.width / 2f, topLeft.y + size.height / 2f)
@@ -43,22 +44,26 @@ fun DrawScope.drawGlowingWhiteBlock(
         return
     }
 
-    // 1. Outer Glow Aura (soft layered halos)
-    val glowOffset1 = 4f
-    drawRoundRect(
-        color = Color.White.copy(alpha = (glowAlpha * 0.25f) * alpha),
-        topLeft = Offset(actualTopLeft.x - glowOffset1, actualTopLeft.y - glowOffset1),
-        size = Size(scaledSize.width + glowOffset1 * 2, scaledSize.height + glowOffset1 * 2),
-        cornerRadius = CornerRadius(cornerRadiusPx + glowOffset1, cornerRadiusPx + glowOffset1)
-    )
+    val effectiveGlow = glowAlpha * (1f - grayFactor).coerceIn(0f, 1f)
 
-    val glowOffset2 = 2f
-    drawRoundRect(
-        color = Color.White.copy(alpha = (glowAlpha * 0.6f) * alpha),
-        topLeft = Offset(actualTopLeft.x - glowOffset2, actualTopLeft.y - glowOffset2),
-        size = Size(scaledSize.width + glowOffset2 * 2, scaledSize.height + glowOffset2 * 2),
-        cornerRadius = CornerRadius(cornerRadiusPx + glowOffset2, cornerRadiusPx + glowOffset2)
-    )
+    // 1. Outer Glow Aura (soft layered halos) - fades away as blocks turn gray
+    if (effectiveGlow > 0.01f) {
+        val glowOffset1 = 4f
+        drawRoundRect(
+            color = Color.White.copy(alpha = (effectiveGlow * 0.25f) * alpha),
+            topLeft = Offset(actualTopLeft.x - glowOffset1, actualTopLeft.y - glowOffset1),
+            size = Size(scaledSize.width + glowOffset1 * 2, scaledSize.height + glowOffset1 * 2),
+            cornerRadius = CornerRadius(cornerRadiusPx + glowOffset1, cornerRadiusPx + glowOffset1)
+        )
+
+        val glowOffset2 = 2f
+        drawRoundRect(
+            color = Color.White.copy(alpha = (effectiveGlow * 0.6f) * alpha),
+            topLeft = Offset(actualTopLeft.x - glowOffset2, actualTopLeft.y - glowOffset2),
+            size = Size(scaledSize.width + glowOffset2 * 2, scaledSize.height + glowOffset2 * 2),
+            cornerRadius = CornerRadius(cornerRadiusPx + glowOffset2, cornerRadiusPx + glowOffset2)
+        )
+    }
 
     // 2. Subtle drop shadow beneath the block
     drawRoundRect(
@@ -68,11 +73,19 @@ fun DrawScope.drawGlowingWhiteBlock(
         cornerRadius = CornerRadius(cornerRadiusPx, cornerRadiusPx)
     )
 
-    // 3. Block Core Body - Pure white with subtle top-to-bottom shading
+    // 3. Block Core Body - Smoothly interpolate from Pure White to Sleek Matte Slate Gray
+    val normalTop = Color(0xFFFFFFFF)
+    val normalBottom = Color(0xFFEDEDF2)
+    val grayTop = Color(0xFF555566)
+    val grayBottom = Color(0xFF383844)
+
+    val currentTop = androidx.compose.ui.graphics.lerp(normalTop, grayTop, grayFactor)
+    val currentBottom = androidx.compose.ui.graphics.lerp(normalBottom, grayBottom, grayFactor)
+
     val coreBrush = Brush.verticalGradient(
         colors = listOf(
-            Color(0xFFFFFFFF),
-            Color(0xFFEDEDF2)
+            currentTop.copy(alpha = alpha),
+            currentBottom.copy(alpha = alpha)
         ),
         startY = actualTopLeft.y,
         endY = actualTopLeft.y + scaledSize.height
@@ -84,24 +97,36 @@ fun DrawScope.drawGlowingWhiteBlock(
         cornerRadius = CornerRadius(cornerRadiusPx, cornerRadiusPx)
     )
 
-    // 4. Inner Specular Highlight (top-left edge glint)
-    val highlightStroke = 1.8f
-    val highlightBrush = Brush.linearGradient(
-        colors = listOf(
-            Color.White,
-            Color(0x88FFFFFF),
-            Color(0x00FFFFFF)
-        ),
-        start = actualTopLeft,
-        end = Offset(actualTopLeft.x + scaledSize.width * 0.7f, actualTopLeft.y + scaledSize.height * 0.7f)
-    )
-    drawRoundRect(
-        brush = highlightBrush,
-        topLeft = Offset(actualTopLeft.x + highlightStroke / 2, actualTopLeft.y + highlightStroke / 2),
-        size = Size(scaledSize.width - highlightStroke, scaledSize.height - highlightStroke),
-        cornerRadius = CornerRadius(cornerRadiusPx - highlightStroke / 2, cornerRadiusPx - highlightStroke / 2),
-        style = Stroke(width = highlightStroke)
-    )
+    // 4. Inner Specular Highlight (top-left edge glint) or muted border
+    val highlightFactor = (1f - grayFactor).coerceIn(0f, 1f)
+    if (highlightFactor > 0.02f) {
+        val highlightStroke = 1.8f
+        val highlightBrush = Brush.linearGradient(
+            colors = listOf(
+                Color.White.copy(alpha = highlightFactor * alpha),
+                Color(0x88FFFFFF).copy(alpha = highlightFactor * alpha),
+                Color(0x00FFFFFF)
+            ),
+            start = actualTopLeft,
+            end = Offset(actualTopLeft.x + scaledSize.width * 0.7f, actualTopLeft.y + scaledSize.height * 0.7f)
+        )
+        drawRoundRect(
+            brush = highlightBrush,
+            topLeft = Offset(actualTopLeft.x + highlightStroke / 2, actualTopLeft.y + highlightStroke / 2),
+            size = Size(scaledSize.width - highlightStroke, scaledSize.height - highlightStroke),
+            cornerRadius = CornerRadius(cornerRadiusPx - highlightStroke / 2, cornerRadiusPx - highlightStroke / 2),
+            style = Stroke(width = highlightStroke)
+        )
+    } else {
+        // Subtle outline for grayed out puzzle blocks
+        drawRoundRect(
+            color = Color(0xFF2E2E3C).copy(alpha = alpha),
+            topLeft = actualTopLeft,
+            size = scaledSize,
+            cornerRadius = CornerRadius(cornerRadiusPx, cornerRadiusPx),
+            style = Stroke(width = 1.2f)
+        )
+    }
 }
 
 /**

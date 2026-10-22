@@ -42,7 +42,8 @@ fun BlockBlastBoard(
     dragState: DragState,
     onBoardPositioned: (Rect, Float) -> Unit,
     onCellClicked: (Int, Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    grayFactor: Float = 0f
 ) {
     // Breathing glow animation for glowing blocks
     val infiniteTransition = rememberInfiniteTransition(label = "glow_breath")
@@ -169,7 +170,7 @@ fun BlockBlastBoard(
                             alpha = vanishAlpha
                         )
                     } else if (isFilled) {
-                        // Draw standard glowing white block
+                        // Draw standard glowing white block (smoothly grays out on game over)
                         drawGlowingWhiteBlock(
                             topLeft = topLeft,
                             size = cellSizeObject,
@@ -177,7 +178,8 @@ fun BlockBlastBoard(
                             glowAlpha = glowPulse,
                             scale = 1f,
                             isBlasting = false,
-                            alpha = 1f
+                            alpha = 1f,
+                            grayFactor = grayFactor
                         )
                     } else if (isGhost) {
                         // Draw ghost placement preview

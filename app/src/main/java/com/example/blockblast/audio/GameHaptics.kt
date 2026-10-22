@@ -39,6 +39,11 @@ class GameHaptics(private val context: Context) {
         vibrate(150, 180)
     }
 
+    fun errorFeedback() {
+        if (!isHapticsEnabled) return
+        vibrate(30, 80)
+    }
+
     private fun vibrate(durationMs: Long, amplitude: Int) {
         try {
             if (vibrator?.hasVibrator() == true) {

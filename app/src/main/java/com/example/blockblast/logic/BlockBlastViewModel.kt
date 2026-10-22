@@ -159,55 +159,57 @@ class BlockBlastViewModel(application: Application) : AndroidViewModel(applicati
         val maxCol = (GRID_SIZE - piece.width).coerceAtLeast(0)
         val maxRow = (GRID_SIZE - piece.height).coerceAtLeast(0)
 
-        // Check if piece is reasonably near the board (reach tolerance for edges)
-        val isNearBoard = exactCol >= -1.8f && exactCol <= (maxCol + 1.8f) &&
-                          exactRow >= -1.8f && exactRow <= (maxRow + 1.8f)
+        // Strict board proximity check:
+        // A piece is considered over the board ONLY if it's within 0.5 cells of the valid grid area.
+        // It must NOT snap to the board when the user is touching near the tray or outside the board!
+        val isOverBoard = exactCol >= -0.5f && exactCol <= (maxCol + 0.5f) &&
+                          exactRow >= -0.5f && exactRow <= (maxRow + 0.5f)
 
         var resolvedTarget: Pair<Int, Int>? = null
 
-        if (isNearBoard) {
+        if (isOverBoard) {
             val grid = _gameState.value.grid
 
-            // 1. Clamped position for edge attraction:
-            // When dragged against the bezel/edges, player intent is the edge column/row
-            val clampedCol = exactCol.coerceIn(0f, maxCol.toFloat())
-            val clampedRow = exactRow.coerceIn(0f, maxRow.toFloat())
+            val targetCol = Math.round(exactCol).coerceIn(0, maxCol)
+            val targetRow = Math.round(exactRow).coerceIn(0, maxRow)
 
-            val idealCol = Math.round(clampedCol)
-            val idealRow = Math.round(clampedRow)
+            val dCol = exactCol - targetCol
+            val dRow = exactRow - targetRow
+            val distSq = dCol * dCol + dRow * dRow
 
-            // Direct fit check at clamped ideal cell
-            if (canPlace(piece, idealRow, idealCol, grid)) {
-                val dRow = clampedRow - idealRow
-                val dCol = clampedCol - idealCol
-                if (dRow * dRow + dCol * dCol <= 0.70f) {
-                    resolvedTarget = Pair(idealRow, idealCol)
-                }
-            }
-
-            // 2. If not directly placed or slightly offset, search nearest valid placement with magnetic snapping
-            if (resolvedTarget == null) {
-                var minDistanceSq = Float.MAX_VALUE
+            // 1. Direct placement check at the cell the piece is hovered over
+            if (distSq <= 0.50f && canPlace(piece, targetRow, targetCol, grid)) {
+                resolvedTarget = Pair(targetRow, targetCol)
+            } else {
+                // 2. If direct cell is blocked or near a boundary, check the immediately adjacent neighbor
+                // (strictly only 1 step away, never jumping across multiple cells)
                 val prevTarget = currentDrag.targetCell
+                if (prevTarget != null && canPlace(piece, prevTarget.first, prevTarget.second, grid)) {
+                    val prevDCol = exactCol - prevTarget.second
+                    val prevDRow = exactRow - prevTarget.first
+                    val prevDistSq = prevDCol * prevDCol + prevDRow * prevDRow
+                    // Apply slight hysteresis (stickiness) to current target to avoid flickering while holding
+                    if (prevDistSq <= 0.60f) {
+                        resolvedTarget = prevTarget
+                    }
+                }
 
-                for (dr in -2..2) {
-                    for (dc in -2..2) {
-                        val r = idealRow + dr
-                        val c = idealCol + dc
-                        if (r in 0..maxRow && c in 0..maxCol && canPlace(piece, r, c, grid)) {
-                            val dRow = clampedRow - r
-                            val dCol = clampedCol - c
-                            var distSq = dRow * dRow + dCol * dCol
-
-                            // Apply small hysteresis/stickiness to currently locked target to prevent jitter
-                            if (prevTarget != null && prevTarget.first == r && prevTarget.second == c) {
-                                distSq *= 0.78f
-                            }
-
-                            // High precision magnetic snap radius (1.3 cells)
-                            if (distSq < minDistanceSq && distSq <= 1.69f) {
-                                minDistanceSq = distSq
-                                resolvedTarget = Pair(r, c)
+                if (resolvedTarget == null) {
+                    var minAltDist = Float.MAX_VALUE
+                    val immediateDeltas = listOf(
+                        Pair(0, 1), Pair(0, -1), Pair(1, 0), Pair(-1, 0)
+                    )
+                    for ((dr, dc) in immediateDeltas) {
+                        val altR = targetRow + dr
+                        val altC = targetCol + dc
+                        if (altR in 0..maxRow && altC in 0..maxCol && canPlace(piece, altR, altC, grid)) {
+                            val dR = exactRow - altR
+                            val dC = exactCol - altC
+                            val dSq = dR * dR + dC * dC
+                            // Only consider if the piece is already at least 40% shifted towards that neighbor
+                            if (dSq <= 0.38f && dSq < minAltDist) {
+                                minAltDist = dSq
+                                resolvedTarget = Pair(altR, altC)
                             }
                         }
                     }
@@ -234,6 +236,10 @@ class BlockBlastViewModel(application: Application) : AndroidViewModel(applicati
         _dragState.value = DragState()
     }
 
+    fun cancelDrag() {
+        _dragState.value = DragState()
+    }
+
     fun selectPieceForTap(index: Int) {
         val state = _gameState.value
         if (state.isGameOver || state.blastingCells.isNotEmpty()) return
@@ -251,42 +257,38 @@ class BlockBlastViewModel(application: Application) : AndroidViewModel(applicati
 
     fun onBoardCellClicked(row: Int, col: Int) {
         val state = _gameState.value
+        if (state.isGameOver) return
         val selectedIdx = state.selectedPieceIndex ?: return
         val piece = state.candidatePieces.getOrNull(selectedIdx) ?: return
 
         val maxRow = (GRID_SIZE - piece.height).coerceAtLeast(0)
         val maxCol = (GRID_SIZE - piece.width).coerceAtLeast(0)
 
-        val idealRow = (row - piece.height / 2).coerceIn(0, maxRow)
-        val idealCol = (col - piece.width / 2).coerceIn(0, maxCol)
+        // Try placing with tapped cell as center
+        val centerRow = (row - piece.height / 2).coerceIn(0, maxRow)
+        val centerCol = (col - piece.width / 2).coerceIn(0, maxCol)
 
-        if (canPlace(piece, idealRow, idealCol, state.grid)) {
-            placePiece(selectedIdx, idealRow, idealCol)
-            _gameState.update { it.copy(selectedPieceIndex = null) }
+        // Try placing with tapped cell as top-left
+        val topLeftRow = row.coerceIn(0, maxRow)
+        val topLeftCol = col.coerceIn(0, maxCol)
+
+        val targetRow: Int
+        val targetCol: Int
+
+        if (canPlace(piece, centerRow, centerCol, state.grid)) {
+            targetRow = centerRow
+            targetCol = centerCol
+        } else if (canPlace(piece, topLeftRow, topLeftCol, state.grid)) {
+            targetRow = topLeftRow
+            targetCol = topLeftCol
+        } else {
+            // Cannot place at the clicked position — do not jump to arbitrary locations!
+            haptics.errorFeedback()
             return
         }
 
-        // Search nearest valid placement within 2 cells around clicked position
-        var bestTarget: Pair<Int, Int>? = null
-        var minDistanceSq = Float.MAX_VALUE
-        for (dr in -2..2) {
-            for (dc in -2..2) {
-                val r = idealRow + dr
-                val c = idealCol + dc
-                if (r in 0..maxRow && c in 0..maxCol && canPlace(piece, r, c, state.grid)) {
-                    val distSq = (dr * dr + dc * dc).toFloat()
-                    if (distSq < minDistanceSq) {
-                        minDistanceSq = distSq
-                        bestTarget = Pair(r, c)
-                    }
-                }
-            }
-        }
-
-        if (bestTarget != null) {
-            placePiece(selectedIdx, bestTarget.first, bestTarget.second)
-            _gameState.update { it.copy(selectedPieceIndex = null) }
-        }
+        placePiece(selectedIdx, targetRow, targetCol)
+        _gameState.update { it.copy(selectedPieceIndex = null) }
     }
 
     fun placePiece(pieceIndex: Int, atRow: Int, atCol: Int) {

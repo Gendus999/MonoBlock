@@ -15,7 +15,8 @@ fun BlockPieceRenderer(
     modifier: Modifier = Modifier,
     alpha: Float = 1f,
     glowAlpha: Float = 0.4f,
-    blockSizeRatio: Float = 0.82f
+    blockSizeRatio: Float = 0.82f,
+    grayFactor: Float = 0f
 ) {
     Box(modifier = modifier) {
         Canvas(modifier = Modifier.fillMaxSize()) {
@@ -53,7 +54,8 @@ fun BlockPieceRenderer(
                             glowAlpha = glowAlpha,
                             scale = 1f,
                             isBlasting = false,
-                            alpha = alpha
+                            alpha = alpha,
+                            grayFactor = grayFactor
                         )
                     }
                 }

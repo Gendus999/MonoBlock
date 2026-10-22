@@ -113,4 +113,45 @@ class BlockBlastLogicTest {
             assertEquals(3, pieces.filterNotNull().size)
         }
     }
+
+    @Test
+    fun `test drag placement precision and rejection outside board`() {
+        val boardBounds = androidx.compose.ui.geometry.Rect(100f, 200f, 900f, 1000f)
+        val cellSize = 95f
+        val liftOffset = 150f
+
+        viewModel.startDrag(0, androidx.compose.ui.geometry.Offset(100f, 1300f)) // in tray area
+        viewModel.updateDrag(
+            touchPos = androidx.compose.ui.geometry.Offset(100f, 1300f),
+            boardBounds = boardBounds,
+            cellSizePx = cellSize,
+            liftOffsetPx = liftOffset
+        )
+        // Drag in tray area should NOT snap to board
+        val drag = viewModel.dragState.value
+        assertFalse(drag.isValidPlacement)
+        assertEquals(null, drag.targetCell)
+
+        // Cancel drag should cleanly clear drag state without placing
+        viewModel.cancelDrag()
+        assertEquals(null, viewModel.dragState.value.pieceIndex)
+        assertFalse(viewModel.dragState.value.isValidPlacement)
+    }
+
+    @Test
+    fun `test onBoardCellClicked rejects invalid placement and does not place arbitrarily`() {
+        // Pre-fill cell (0, 0)
+        viewModel.placePiece(0, 0, 0)
+        val initialScore = viewModel.gameState.value.score
+
+        // Select next candidate piece
+        viewModel.selectPieceForTap(1)
+        // Try to click an occupied / invalid placement
+        val initialGrid = viewModel.gameState.value.grid
+        viewModel.onBoardCellClicked(0, 0)
+
+        // If piece doesn't fit, it should NOT jump to another cell
+        // Check grid is unmodified at other empty spots
+        assertEquals(initialScore, viewModel.gameState.value.score)
+    }
 }

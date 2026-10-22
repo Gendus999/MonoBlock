@@ -42,8 +42,10 @@ fun PieceTrayView(
     onStartDrag: (Int, Offset) -> Unit,
     onUpdateDrag: (Offset) -> Unit,
     onEndDrag: () -> Unit,
+    onCancelDrag: () -> Unit = {},
     onSelectPiece: (Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    grayFactor: Float = 0f
 ) {
     Row(
         modifier = modifier
@@ -69,7 +71,9 @@ fun PieceTrayView(
                 onStartDrag = onStartDrag,
                 onUpdateDrag = onUpdateDrag,
                 onEndDrag = onEndDrag,
+                onCancelDrag = onCancelDrag,
                 onSelectPiece = onSelectPiece,
+                grayFactor = grayFactor,
                 modifier = Modifier
                     .weight(1f)
                     .aspectRatio(1f)
@@ -89,8 +93,10 @@ private fun PieceTraySlot(
     onStartDrag: (Int, Offset) -> Unit,
     onUpdateDrag: (Offset) -> Unit,
     onEndDrag: () -> Unit,
+    onCancelDrag: () -> Unit,
     onSelectPiece: (Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    grayFactor: Float = 0f
 ) {
     var slotBoundsInRoot by remember { mutableStateOf(Rect.Zero) }
 
@@ -98,6 +104,7 @@ private fun PieceTraySlot(
     val latestOnStartDrag by androidx.compose.runtime.rememberUpdatedState(onStartDrag)
     val latestOnUpdateDrag by androidx.compose.runtime.rememberUpdatedState(onUpdateDrag)
     val latestOnEndDrag by androidx.compose.runtime.rememberUpdatedState(onEndDrag)
+    val latestOnCancelDrag by androidx.compose.runtime.rememberUpdatedState(onCancelDrag)
     val latestOnSelectPiece by androidx.compose.runtime.rememberUpdatedState(onSelectPiece)
 
     val slotBorderWidth = when {
@@ -130,10 +137,8 @@ private fun PieceTraySlot(
 
                     var currentTouch = slotBoundsInRoot.topLeft + down.position
                     var totalDistanceMoved = 0f
+                    var hasStartedDrag = false
 
-                    // Immediately start dragging and send first coordinate
-                    latestOnStartDrag(index, currentTouch)
-                    latestOnUpdateDrag(currentTouch)
                     down.consume()
 
                     while (true) {
@@ -144,17 +149,21 @@ private fun PieceTraySlot(
                             if (changeOffset != Offset.Zero) {
                                 totalDistanceMoved += changeOffset.getDistance()
                                 currentTouch += changeOffset
-                                latestOnUpdateDrag(currentTouch)
+                                if (!hasStartedDrag && totalDistanceMoved >= 12f) {
+                                    hasStartedDrag = true
+                                    latestOnStartDrag(index, currentTouch)
+                                }
+                                if (hasStartedDrag) {
+                                    latestOnUpdateDrag(currentTouch)
+                                }
                                 change.consume()
                             }
                         } else {
                             change.consume()
-                            if (totalDistanceMoved >= 12f) {
-                                // It was a drag / swipe gesture -> drop the piece
+                            if (hasStartedDrag) {
                                 latestOnEndDrag()
                             } else {
-                                // Tap in place without movement
-                                latestOnEndDrag()
+                                latestOnCancelDrag()
                                 latestOnSelectPiece(index)
                             }
                             break
@@ -172,6 +181,7 @@ private fun PieceTraySlot(
                 alpha = if (!canFit) 0.35f else 1f,
                 glowAlpha = if (isSelected) 0.55f else 0.3f,
                 blockSizeRatio = 0.72f,
+                grayFactor = grayFactor,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(6.dp)

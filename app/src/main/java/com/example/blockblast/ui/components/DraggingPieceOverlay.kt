@@ -20,6 +20,7 @@ fun DraggingPieceOverlay(
     dragState: DragState,
     boardCellSizePx: Float,
     liftOffsetPx: Float,
+    rootOffset: Offset = Offset.Zero,
     modifier: Modifier = Modifier
 ) {
     val piece = dragState.piece ?: return
@@ -35,16 +36,25 @@ fun DraggingPieceOverlay(
     val pieceWidthPx = pieceCols * effectiveCellSize + (pieceCols - 1) * spacing
     val pieceHeightPx = pieceRows * effectiveCellSize + (pieceRows - 1) * spacing
 
-    // Position piece centered horizontally on finger, and lifted above finger
-    val anchorX = dragState.dragOffset.x - pieceWidthPx / 2f
-    val anchorY = dragState.dragOffset.y - liftOffsetPx - pieceHeightPx / 2f
+    // Position piece centered horizontally on finger, and lifted above finger,
+    // converted into local container coordinate space:
+    val localTouchX = dragState.dragOffset.x - rootOffset.x
+    val localTouchY = dragState.dragOffset.y - rootOffset.y
+
+    val anchorX = localTouchX - pieceWidthPx / 2f
+    val anchorY = localTouchY - liftOffsetPx - pieceHeightPx / 2f
 
     val cornerRadius = effectiveCellSize * 0.22f
 
     Box(modifier = modifier.fillMaxSize()) {
         Canvas(
             modifier = Modifier
-                .offset { IntOffset(anchorX.toInt(), anchorY.toInt()) }
+                .offset {
+                    IntOffset(
+                        kotlin.math.round(anchorX).toInt(),
+                        kotlin.math.round(anchorY).toInt()
+                    )
+                }
                 .size(
                     width = with(density) { pieceWidthPx.toDp() },
                     height = with(density) { pieceHeightPx.toDp() }

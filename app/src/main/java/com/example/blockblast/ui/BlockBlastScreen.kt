@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -31,6 +32,9 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.blockblast.logic.BlockBlastViewModel
@@ -47,6 +51,18 @@ fun BlockBlastScreen(
 ) {
     val gameState by viewModel.gameState.collectAsStateWithLifecycle()
     val dragState by viewModel.dragState.collectAsStateWithLifecycle()
+    val updateState by viewModel.updateState.collectAsStateWithLifecycle()
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.tryAutoInstallAfterPermissionGranted()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     val density = LocalDensity.current
     val liftOffsetPx = with(density) { 88.dp.toPx() }
@@ -188,6 +204,12 @@ fun BlockBlastScreen(
             onToggleGridBorder = { viewModel.toggleGridBorder() },
             isPuzzleBorderEnabled = gameState.isPuzzleBorderEnabled,
             onTogglePuzzleBorder = { viewModel.togglePuzzleBorder() },
+            updateState = updateState,
+            onCheckForUpdates = { viewModel.checkForUpdates() },
+            onDownloadUpdate = { viewModel.downloadAndInstallUpdate(it) },
+            onCancelDownload = { viewModel.cancelUpdateDownload() },
+            onOpenInstallPermissionSettings = { viewModel.openInstallPermissionSettings() },
+            onInstallUpdate = { viewModel.installDownloadedUpdate() },
             onRestartGame = {
                 isEndingScreenVisible = false
                 viewModel.restartGame()

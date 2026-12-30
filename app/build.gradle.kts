@@ -17,8 +17,15 @@ android {
     applicationId = "com.aistudio.blockblast.kxblst"
     minSdk = 24
     targetSdk = 36
-    versionCode = 1
-    versionName = "1.0"
+    versionCode = 2
+    versionName = "1.1"
+
+    // Points to the raw version manifest inside Gendus999/MonoBlock/main/release/
+    buildConfigField(
+      "String",
+      "GITHUB_VERSION_JSON_URL",
+      "\"https://raw.githubusercontent.com/Gendus999/MonoBlock/main/release/version.json\""
+    )
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

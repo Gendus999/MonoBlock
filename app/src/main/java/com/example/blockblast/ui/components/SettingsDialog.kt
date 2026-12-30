@@ -64,6 +64,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.blockblast.model.AssistantMode
+import com.example.blockblast.update.AppUpdateInfo
+import com.example.blockblast.update.UpdateUiState
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -85,6 +87,12 @@ fun SettingsDialog(
     onToggleGridBorder: () -> Unit,
     isPuzzleBorderEnabled: Boolean,
     onTogglePuzzleBorder: () -> Unit,
+    updateState: UpdateUiState = UpdateUiState.Idle,
+    onCheckForUpdates: () -> Unit = {},
+    onDownloadUpdate: (AppUpdateInfo) -> Unit = {},
+    onCancelDownload: () -> Unit = {},
+    onOpenInstallPermissionSettings: () -> Unit = {},
+    onInstallUpdate: () -> Unit = {},
     onRestartGame: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
@@ -426,6 +434,18 @@ fun SettingsDialog(
                             )
                         }
                     }
+
+                    // 5. APP UPDATES
+                    SectionHeader(title = "APP UPDATES")
+
+                    AppUpdateSection(
+                        updateState = updateState,
+                        onCheckForUpdates = onCheckForUpdates,
+                        onDownloadUpdate = onDownloadUpdate,
+                        onCancelDownload = onCancelDownload,
+                        onOpenPermissionSettings = onOpenInstallPermissionSettings,
+                        onInstallUpdate = onInstallUpdate
+                    )
 
                     Spacer(modifier = Modifier.height(6.dp))
                 }

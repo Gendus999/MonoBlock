@@ -14,6 +14,10 @@ import com.example.blockblast.model.FloatingAlert
 import com.example.blockblast.model.GRID_SIZE
 import com.example.blockblast.model.GameState
 import com.example.blockblast.model.REVIVE_COIN_COST
+import com.example.blockblast.update.AppUpdateInfo
+import com.example.blockblast.update.AppUpdateManager
+import com.example.blockblast.update.UpdateUiState
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -32,12 +36,18 @@ data class DragState(
 class BlockBlastViewModel(application: Application) : AndroidViewModel(application) {
     private val prefs = application.getSharedPreferences("block_blast_prefs", Context.MODE_PRIVATE)
     val haptics = GameHaptics(application)
+    private val updateManager = AppUpdateManager(application)
 
     private val _gameState = MutableStateFlow(GameState())
     val gameState: StateFlow<GameState> = _gameState.asStateFlow()
 
     private val _dragState = MutableStateFlow(DragState())
     val dragState: StateFlow<DragState> = _dragState.asStateFlow()
+
+    private val _updateState = MutableStateFlow<UpdateUiState>(UpdateUiState.Idle)
+    val updateState: StateFlow<UpdateUiState> = _updateState.asStateFlow()
+
+    private var downloadJob: Job? = null
 
     init {
         val legacyHigh = prefs.getInt("HIGH_SCORE", 0)
@@ -639,5 +649,110 @@ class BlockBlastViewModel(application: Application) : AndroidViewModel(applicati
         prefs.edit().putBoolean("HAPTICS_ENABLED", newMode).apply()
         haptics.isHapticsEnabled = newMode
         _gameState.update { it.copy(isHapticsEnabled = newMode) }
+    }
+
+    fun checkForUpdates() {
+        if (_updateState.value is UpdateUiState.Checking || _updateState.value is UpdateUiState.Downloading) {
+            return
+        }
+        _updateState.value = UpdateUiState.Checking
+        viewModelScope.launch {
+            val result = updateManager.checkForUpdate()
+            result.fold(
+                onSuccess = { info ->
+                    if (info != null) {
+                        haptics.piecePickup()
+                        _updateState.value = UpdateUiState.UpdateAvailable(info)
+                    } else {
+                        _updateState.value = UpdateUiState.UpToDate
+                    }
+                },
+                onFailure = { error ->
+                    haptics.errorFeedback()
+                    _updateState.value = UpdateUiState.Error(
+                        message = error.message ?: "Could not check for updates."
+                    )
+                }
+            )
+        }
+    }
+
+    fun downloadAndInstallUpdate(info: AppUpdateInfo) {
+        if (_updateState.value is UpdateUiState.Downloading) return
+        downloadJob?.cancel()
+        _updateState.value = UpdateUiState.Downloading(info = info, progressPercent = 0)
+
+        downloadJob = viewModelScope.launch {
+            val result = updateManager.downloadUpdate(info) { progress ->
+                _updateState.value = UpdateUiState.Downloading(info = info, progressPercent = progress)
+            }
+            result.fold(
+                onSuccess = { apkFile ->
+                    if (!updateManager.canInstallPackages()) {
+                        _updateState.value = UpdateUiState.PermissionNeeded(info, apkFile)
+                    } else {
+                        _updateState.value = UpdateUiState.ReadyToInstall(info, apkFile)
+                        if (!updateManager.launchApkInstaller(apkFile)) {
+                            _updateState.value = UpdateUiState.Error(
+                                message = "Could not open the Android installer.",
+                                retryInfo = info
+                            )
+                        }
+                    }
+                },
+                onFailure = { error ->
+                    if (error.message == "Download cancelled.") {
+                        _updateState.value = UpdateUiState.UpdateAvailable(info)
+                    } else {
+                        haptics.errorFeedback()
+                        _updateState.value = UpdateUiState.Error(
+                            message = error.message ?: "Download failed.",
+                            retryInfo = info
+                        )
+                    }
+                }
+            )
+        }
+    }
+
+    fun cancelUpdateDownload() {
+        updateManager.cancelDownload()
+        downloadJob?.cancel()
+        downloadJob = null
+        val current = _updateState.value
+        if (current is UpdateUiState.Downloading) {
+            _updateState.value = UpdateUiState.UpdateAvailable(current.info)
+        }
+    }
+
+    fun openInstallPermissionSettings() {
+        updateManager.openInstallPermissionSettings()
+    }
+
+    fun installDownloadedUpdate() {
+        val current = _updateState.value
+        val (info, apkFile) = when (current) {
+            is UpdateUiState.ReadyToInstall -> current.info to current.apkFile
+            is UpdateUiState.PermissionNeeded -> current.info to current.apkFile
+            else -> return
+        }
+        if (!updateManager.canInstallPackages()) {
+            _updateState.value = UpdateUiState.PermissionNeeded(info, apkFile)
+            return
+        }
+        _updateState.value = UpdateUiState.ReadyToInstall(info, apkFile)
+        if (!updateManager.launchApkInstaller(apkFile)) {
+            _updateState.value = UpdateUiState.Error(
+                message = "Could not open the Android installer.",
+                retryInfo = info
+            )
+        }
+    }
+
+    fun tryAutoInstallAfterPermissionGranted() {
+        val current = _updateState.value
+        if (current is UpdateUiState.PermissionNeeded && updateManager.canInstallPackages()) {
+            installDownloadedUpdate()
+        }
     }
 }

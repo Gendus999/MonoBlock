@@ -1,11 +1,11 @@
 package com.example.blockblast.ui.components
 
-import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -34,8 +34,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.blockblast.model.AssistantMode
-import java.text.NumberFormat
-import java.util.Locale
 
 @Composable
 fun ScoreHeader(
@@ -43,10 +41,9 @@ fun ScoreHeader(
     highScore: Int,
     onOpenSettings: () -> Unit,
     assistantMode: AssistantMode = AssistantMode.OFF,
+    showBestScore: Boolean = true,
     modifier: Modifier = Modifier
 ) {
-    val formatter = NumberFormat.getIntegerInstance(Locale.US)
-
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -76,57 +73,66 @@ fun ScoreHeader(
             }
         }
 
-        // Center: Best Score on top, Score rn below
+        // Center: Best Score (toggleable) on top, rolling Score below
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            AnimatedVisibility(
+                visible = showBestScore,
+                enter = fadeIn(tween(180)) + expandVertically(tween(180)),
+                exit = fadeOut(tween(140)) + shrinkVertically(tween(140))
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.EmojiEvents,
-                    contentDescription = null,
-                    tint = if (assistantMode != AssistantMode.OFF) Color(0xFFFFD54F) else Color(0xFF8E8E9B),
-                    modifier = Modifier.size(12.dp)
-                )
-                val bestPrefix = if (assistantMode != AssistantMode.OFF) "BEST (${assistantMode.title.uppercase()})" else "BEST"
-                Text(
-                    text = "$bestPrefix  ${formatter.format(highScore)}",
-                    color = Color(0xFF8E8E9B),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.2.sp
-                )
-            }
-
-            Spacer(modifier = Modifier.height(2.dp))
-
-            AnimatedContent(
-                targetState = score,
-                transitionSpec = {
-                    if (targetState > initialState) {
-                        slideInVertically { height -> height / 2 } + fadeIn() togetherWith
-                                slideOutVertically { height -> -height / 2 } + fadeOut()
-                    } else {
-                        fadeIn() togetherWith fadeOut()
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        modifier = Modifier.testTag("best_score_row")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.EmojiEvents,
+                            contentDescription = null,
+                            tint = if (assistantMode != AssistantMode.OFF) Color(0xFFFFD54F) else Color(0xFF8E8E9B),
+                            modifier = Modifier.size(12.dp)
+                        )
+                        val bestPrefix = if (assistantMode != AssistantMode.OFF) {
+                            "BEST (${assistantMode.title.uppercase()})"
+                        } else {
+                            "BEST"
+                        }
+                        Text(
+                            text = bestPrefix,
+                            color = Color(0xFF8E8E9B),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.2.sp
+                        )
+                        RollingNumberText(
+                            value = highScore,
+                            color = Color(0xFF8E8E9B),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.8.sp,
+                            durationMillis = 320
+                        )
                     }
-                },
-                label = "score_display_anim"
-            ) { animatedScore ->
-                Text(
-                    text = formatter.format(animatedScore),
-                    color = Color.White,
-                    fontSize = 34.sp,
-                    fontWeight = FontWeight.Black,
-                    letterSpacing = (-0.5).sp
-                )
+                    Spacer(modifier = Modifier.height(2.dp))
+                }
             }
+
+            RollingNumberText(
+                value = score,
+                color = Color.White,
+                fontSize = 34.sp,
+                fontWeight = FontWeight.Black,
+                letterSpacing = (-0.5).sp,
+                durationMillis = 340,
+                modifier = Modifier.testTag("score_rolling_text")
+            )
         }
 
         // Right: Invisible spacer of matching size to keep the center strictly centered
-        Box(modifier = Modifier.size(42.dp))
+        Box(modifier = Modifier.size(48.dp))
     }
 }
 

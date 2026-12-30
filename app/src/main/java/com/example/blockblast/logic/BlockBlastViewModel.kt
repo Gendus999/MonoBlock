@@ -10,6 +10,7 @@ import com.example.blockblast.audio.GameHaptics
 import com.example.blockblast.model.AssistantMode
 import com.example.blockblast.model.BlockPiece
 import com.example.blockblast.model.COIN_SCORE_INTERVAL
+import com.example.blockblast.model.DEFAULT_GRID_BORDER_OPACITY
 import com.example.blockblast.model.FloatingAlert
 import com.example.blockblast.model.GRID_SIZE
 import com.example.blockblast.model.GameState
@@ -71,6 +72,12 @@ class BlockBlastViewModel(application: Application) : AndroidViewModel(applicati
         val savedWhiteBorder = prefs.getBoolean("WHITE_BORDER", true)
         val savedPuzzleBorder = prefs.getBoolean("PUZZLE_BORDER", false)
         val savedGridBorder = prefs.getBoolean("GRID_BORDER", true)
+        val savedGridBorderOpacity = if (prefs.contains("GRID_BORDER_OPACITY")) {
+            prefs.getInt("GRID_BORDER_OPACITY", DEFAULT_GRID_BORDER_OPACITY).coerceIn(0, 100)
+        } else {
+            if (savedGridBorder) DEFAULT_GRID_BORDER_OPACITY else 0
+        }
+        val savedShowBestScore = prefs.getBoolean("SHOW_BEST_SCORE", true)
         val savedHaptics = prefs.getBoolean("HAPTICS_ENABLED", true)
         haptics.isHapticsEnabled = savedHaptics
 
@@ -87,7 +94,9 @@ class BlockBlastViewModel(application: Application) : AndroidViewModel(applicati
                 isExtraordinaryEnabled = savedExtraordinary,
                 isWhiteBorderEnabled = savedWhiteBorder,
                 isPuzzleBorderEnabled = savedPuzzleBorder,
-                isGridBorderEnabled = savedGridBorder,
+                isGridBorderEnabled = savedGridBorderOpacity > 0,
+                gridBorderOpacity = savedGridBorderOpacity,
+                showBestScore = savedShowBestScore,
                 isHapticsEnabled = savedHaptics,
                 candidatePieces = BlockPiece.generateAssistedPieceSet(
                     grid = emptyGrid,
@@ -568,6 +577,8 @@ class BlockBlastViewModel(application: Application) : AndroidViewModel(applicati
                 isWhiteBorderEnabled = current.isWhiteBorderEnabled,
                 isPuzzleBorderEnabled = current.isPuzzleBorderEnabled,
                 isGridBorderEnabled = current.isGridBorderEnabled,
+                gridBorderOpacity = current.gridBorderOpacity,
+                showBestScore = current.showBestScore,
                 isHapticsEnabled = current.isHapticsEnabled
             )
         }
@@ -638,10 +649,29 @@ class BlockBlastViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun toggleGridBorder() {
-        val current = _gameState.value.isGridBorderEnabled
-        val newMode = !current
-        prefs.edit().putBoolean("GRID_BORDER", newMode).apply()
-        _gameState.update { it.copy(isGridBorderEnabled = newMode) }
+        val currentOpacity = _gameState.value.gridBorderOpacity
+        val nextOpacity = if (currentOpacity > 0) 0 else DEFAULT_GRID_BORDER_OPACITY
+        setGridBorderOpacity(nextOpacity)
+    }
+
+    fun setGridBorderOpacity(opacity: Int) {
+        val clamped = opacity.coerceIn(0, 100)
+        prefs.edit()
+            .putInt("GRID_BORDER_OPACITY", clamped)
+            .putBoolean("GRID_BORDER", clamped > 0)
+            .apply()
+        _gameState.update {
+            it.copy(
+                gridBorderOpacity = clamped,
+                isGridBorderEnabled = clamped > 0
+            )
+        }
+    }
+
+    fun toggleShowBestScore() {
+        val next = !_gameState.value.showBestScore
+        prefs.edit().putBoolean("SHOW_BEST_SCORE", next).apply()
+        _gameState.update { it.copy(showBestScore = next) }
     }
 
     fun toggleHaptics() {

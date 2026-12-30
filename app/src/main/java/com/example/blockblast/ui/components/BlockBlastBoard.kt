@@ -153,7 +153,7 @@ fun BlockBlastBoard(
                         topLeft = topLeft,
                         size = cellSizeObject,
                         cornerRadiusPx = cornerRadius,
-                        hasWhiteBorder = gameState.isGridBorderEnabled
+                        borderOpacity = gameState.gridBorderOpacity / 100f
                     )
 
                     if (isBlasting) {

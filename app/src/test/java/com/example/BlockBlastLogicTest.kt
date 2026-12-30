@@ -174,4 +174,55 @@ class BlockBlastLogicTest {
         assertEquals(0, viewModel.gameState.value.score)
         assertFalse(viewModel.hasActiveGameProgress())
     }
+
+    @Test
+    fun `test showBestScore defaults true, toggles, and persists across restart`() {
+        assertTrue(viewModel.gameState.value.showBestScore)
+
+        viewModel.toggleShowBestScore()
+        assertFalse(viewModel.gameState.value.showBestScore)
+
+        viewModel.restartGame()
+        assertFalse(viewModel.gameState.value.showBestScore)
+
+        // Fresh ViewModel instance reads persisted preference
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val reloaded = BlockBlastViewModel(app)
+        assertFalse(reloaded.gameState.value.showBestScore)
+
+        reloaded.toggleShowBestScore()
+        assertTrue(reloaded.gameState.value.showBestScore)
+    }
+
+    @Test
+    fun `test gridBorderOpacity defaults to 93, clamps 0 to 100, and persists`() {
+        assertEquals(
+            com.example.blockblast.model.DEFAULT_GRID_BORDER_OPACITY,
+            viewModel.gameState.value.gridBorderOpacity
+        )
+
+        viewModel.setGridBorderOpacity(42)
+        assertEquals(42, viewModel.gameState.value.gridBorderOpacity)
+        assertTrue(viewModel.gameState.value.isGridBorderEnabled)
+
+        viewModel.setGridBorderOpacity(0)
+        assertEquals(0, viewModel.gameState.value.gridBorderOpacity)
+        assertFalse(viewModel.gameState.value.isGridBorderEnabled)
+
+        viewModel.setGridBorderOpacity(150)
+        assertEquals(100, viewModel.gameState.value.gridBorderOpacity)
+        assertTrue(viewModel.gameState.value.isGridBorderEnabled)
+
+        viewModel.setGridBorderOpacity(-10)
+        assertEquals(0, viewModel.gameState.value.gridBorderOpacity)
+        assertFalse(viewModel.gameState.value.isGridBorderEnabled)
+
+        viewModel.setGridBorderOpacity(67)
+        viewModel.restartGame()
+        assertEquals(67, viewModel.gameState.value.gridBorderOpacity)
+
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val reloaded = BlockBlastViewModel(app)
+        assertEquals(67, reloaded.gameState.value.gridBorderOpacity)
+    }
 }

@@ -118,6 +118,7 @@ fun BlockBlastScreen(
                 score = gameState.score,
                 highScore = gameState.highScore,
                 assistantMode = gameState.assistantMode,
+                showBestScore = gameState.showBestScore,
                 onOpenSettings = { isSettingsOpen = true }
             )
 
@@ -200,10 +201,12 @@ fun BlockBlastScreen(
             onToggleExtraordinary = { viewModel.toggleExtraordinaryBlocks() },
             isWhiteBorderEnabled = gameState.isWhiteBorderEnabled,
             onToggleWhiteBorder = { viewModel.toggleWhiteBorder() },
-            isGridBorderEnabled = gameState.isGridBorderEnabled,
-            onToggleGridBorder = { viewModel.toggleGridBorder() },
+            gridBorderOpacity = gameState.gridBorderOpacity,
+            onGridBorderOpacityChange = { viewModel.setGridBorderOpacity(it) },
             isPuzzleBorderEnabled = gameState.isPuzzleBorderEnabled,
             onTogglePuzzleBorder = { viewModel.togglePuzzleBorder() },
+            showBestScore = gameState.showBestScore,
+            onToggleShowBestScore = { viewModel.toggleShowBestScore() },
             updateState = updateState,
             onCheckForUpdates = { viewModel.checkForUpdates() },
             onDownloadUpdate = { viewModel.downloadAndInstallUpdate(it) },

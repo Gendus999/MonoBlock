@@ -137,7 +137,7 @@ fun DrawScope.drawEmptySlot(
     topLeft: Offset,
     size: Size,
     cornerRadiusPx: Float = 12f,
-    hasWhiteBorder: Boolean = false
+    borderOpacity: Float = 0.93f
 ) {
     // Cell background
     drawRoundRect(
@@ -147,16 +147,17 @@ fun DrawScope.drawEmptySlot(
         cornerRadius = CornerRadius(cornerRadiusPx, cornerRadiusPx)
     )
 
-    // Border definition: crisp white border when enabled, subtle dark border otherwise
-    val slotBorderColor = if (hasWhiteBorder) Color(0xEEFFFFFF) else Color(0xFF252535)
-    val slotBorderWidth = if (hasWhiteBorder) 1.5f else 1.2f
-    drawRoundRect(
-        color = slotBorderColor,
-        topLeft = topLeft,
-        size = size,
-        cornerRadius = CornerRadius(cornerRadiusPx, cornerRadiusPx),
-        style = Stroke(width = slotBorderWidth)
-    )
+    // Border definition: white outline scaled smoothly by user-selected opacity (0..100%)
+    val clampedOpacity = borderOpacity.coerceIn(0f, 1f)
+    if (clampedOpacity > 0f) {
+        drawRoundRect(
+            color = Color.White.copy(alpha = clampedOpacity),
+            topLeft = topLeft,
+            size = size,
+            cornerRadius = CornerRadius(cornerRadiusPx, cornerRadiusPx),
+            style = Stroke(width = 1.5f)
+        )
+    }
 
     // Subtle inner top shadow
     drawRoundRect(

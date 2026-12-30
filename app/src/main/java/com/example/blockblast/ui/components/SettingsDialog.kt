@@ -34,7 +34,6 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CropSquare
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Extension
-import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.foundation.BorderStroke
@@ -83,10 +82,12 @@ fun SettingsDialog(
     onToggleExtraordinary: () -> Unit,
     isWhiteBorderEnabled: Boolean,
     onToggleWhiteBorder: () -> Unit,
-    isGridBorderEnabled: Boolean,
-    onToggleGridBorder: () -> Unit,
+    gridBorderOpacity: Int,
+    onGridBorderOpacityChange: (Int) -> Unit,
     isPuzzleBorderEnabled: Boolean,
     onTogglePuzzleBorder: () -> Unit,
+    showBestScore: Boolean = true,
+    onToggleShowBestScore: () -> Unit = {},
     updateState: UpdateUiState = UpdateUiState.Idle,
     onCheckForUpdates: () -> Unit = {},
     onDownloadUpdate: (AppUpdateInfo) -> Unit = {},
@@ -326,7 +327,16 @@ fun SettingsDialog(
                     // 2. PLAY BOARD CUSTOMIZATION
                     SectionHeader(title = "PLAY BOARD")
 
-                    // Borders Toggles
+                    // Borders & Display Controls
+                    SettingToggleRow(
+                        icon = Icons.Rounded.EmojiEvents,
+                        title = "Show Best Score",
+                        subtitle = if (showBestScore) "Always shown above your score" else "Hidden during gameplay",
+                        isChecked = showBestScore,
+                        onToggle = onToggleShowBestScore,
+                        testTag = "show_best_score_switch"
+                    )
+
                     SettingToggleRow(
                         icon = Icons.Rounded.CropSquare,
                         title = "Outer Board Border",
@@ -336,13 +346,9 @@ fun SettingsDialog(
                         testTag = "white_border_switch"
                     )
 
-                    SettingToggleRow(
-                        icon = Icons.Rounded.GridView,
-                        title = "Grid Cell Borders",
-                        subtitle = if (isGridBorderEnabled) "White outlines on 8×8 grid cells" else "Subtle dark cell outlines",
-                        isChecked = isGridBorderEnabled,
-                        onToggle = onToggleGridBorder,
-                        testTag = "grid_border_switch"
+                    GridOutlineSliderCard(
+                        opacity = gridBorderOpacity,
+                        onOpacityChange = onGridBorderOpacityChange
                     )
 
                     SettingToggleRow(

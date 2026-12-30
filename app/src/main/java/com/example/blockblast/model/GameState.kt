@@ -3,6 +3,7 @@ package com.example.blockblast.model
 const val GRID_SIZE = 8
 const val COIN_SCORE_INTERVAL = 10_000
 const val REVIVE_COIN_COST = 5
+const val DEFAULT_GRID_BORDER_OPACITY = 93 // Matches existing 0xEEFFFFFF cell outline (~93%)
 
 data class FloatingAlert(
     val id: Long = System.currentTimeMillis(),
@@ -33,5 +34,7 @@ data class GameState(
     val isWhiteBorderEnabled: Boolean = true,
     val isPuzzleBorderEnabled: Boolean = false,
     val isGridBorderEnabled: Boolean = true,
+    val gridBorderOpacity: Int = DEFAULT_GRID_BORDER_OPACITY,
+    val showBestScore: Boolean = true,
     val isHapticsEnabled: Boolean = true
 )

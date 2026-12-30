@@ -160,4 +160,18 @@ class BlockBlastLogicTest {
         assertFalse(viewModel.reviveGame())
         assertEquals(0, viewModel.gameState.value.coins)
     }
+
+    @Test
+    fun `test switching assistant mode detects active progress and resets game`() {
+        assertFalse(viewModel.hasActiveGameProgress())
+
+        viewModel.placePiece(0, 0, 0)
+        assertTrue(viewModel.hasActiveGameProgress())
+        assertTrue(viewModel.gameState.value.score > 0)
+
+        viewModel.setAssistantMode(com.example.blockblast.model.AssistantMode.LOT, resetGame = true)
+        assertEquals(com.example.blockblast.model.AssistantMode.LOT, viewModel.gameState.value.assistantMode)
+        assertEquals(0, viewModel.gameState.value.score)
+        assertFalse(viewModel.hasActiveGameProgress())
+    }
 }

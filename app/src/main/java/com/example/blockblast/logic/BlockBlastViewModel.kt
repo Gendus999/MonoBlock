@@ -563,14 +563,46 @@ class BlockBlastViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
-    fun setAssistantMode(mode: AssistantMode) {
+    fun hasActiveGameProgress(state: GameState = _gameState.value): Boolean {
+        return state.score > 0 || state.grid.any { row -> row.any { it > 0 } }
+    }
+
+    fun setAssistantMode(mode: AssistantMode, resetGame: Boolean = true) {
+        val current = _gameState.value
+        if (current.assistantMode == mode && !resetGame) return
+
         prefs.edit().putString("ASSISTANT_MODE", mode.name).apply()
-        _gameState.update {
-            val modeHigh = it.highScoresByMode[mode] ?: 0
-            it.copy(
-                assistantMode = mode,
-                highScore = modeHigh
-            )
+        val modeHigh = current.highScoresByMode[mode] ?: 0
+
+        if (resetGame) {
+            _dragState.value = DragState()
+            val emptyGrid = List(GRID_SIZE) { List(GRID_SIZE) { 0 } }
+            _gameState.update {
+                it.copy(
+                    grid = emptyGrid,
+                    candidatePieces = BlockPiece.generateAssistedPieceSet(
+                        grid = emptyGrid,
+                        assistantMode = mode,
+                        allowExtraordinary = it.isExtraordinaryEnabled
+                    ),
+                    score = 0,
+                    highScore = modeHigh,
+                    lastCoinMilestone = 0,
+                    assistantMode = mode,
+                    comboStreak = 0,
+                    isGameOver = false,
+                    blastingCells = emptySet(),
+                    floatingAlert = null,
+                    selectedPieceIndex = null
+                )
+            }
+        } else {
+            _gameState.update {
+                it.copy(
+                    assistantMode = mode,
+                    highScore = modeHigh
+                )
+            }
         }
     }
 

@@ -165,12 +165,19 @@ fun BlockBlastScreen(
         }
 
         // 5. Settings Modal
+        val isGameInProgress = gameState.score > 0 ||
+            gameState.grid.any { row -> row.any { it > 0 } }
+
         SettingsDialog(
             isOpen = isSettingsOpen,
             coins = gameState.coins,
             currentAssistantMode = gameState.assistantMode,
             highScoresByMode = gameState.highScoresByMode,
-            onSelectAssistantMode = { viewModel.setAssistantMode(it) },
+            isGameInProgress = isGameInProgress,
+            onSelectAssistantMode = { mode ->
+                isEndingScreenVisible = false
+                viewModel.setAssistantMode(mode, resetGame = true)
+            },
             isHapticsEnabled = gameState.isHapticsEnabled,
             onToggleHaptics = { viewModel.toggleHaptics() },
             isExtraordinaryEnabled = gameState.isExtraordinaryEnabled,

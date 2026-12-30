@@ -37,13 +37,22 @@ import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Vibration
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,6 +60,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.blockblast.model.AssistantMode
@@ -63,6 +73,7 @@ fun SettingsDialog(
     coins: Int,
     currentAssistantMode: AssistantMode,
     highScoresByMode: Map<AssistantMode, Int>,
+    isGameInProgress: Boolean = false,
     onSelectAssistantMode: (AssistantMode) -> Unit,
     isHapticsEnabled: Boolean,
     onToggleHaptics: () -> Unit,
@@ -79,6 +90,13 @@ fun SettingsDialog(
     modifier: Modifier = Modifier
 ) {
     val formatter = NumberFormat.getIntegerInstance(Locale.US)
+    var pendingModeSwitch by remember { mutableStateOf<AssistantMode?>(null) }
+
+    LaunchedEffect(isOpen) {
+        if (!isOpen) {
+            pendingModeSwitch = null
+        }
+    }
 
     AnimatedVisibility(
         visible = isOpen,
@@ -230,7 +248,15 @@ fun SettingsDialog(
                                         color = if (isActive) accentColor.copy(alpha = 0.85f) else Color(0xFF191924),
                                         shape = RoundedCornerShape(12.dp)
                                     )
-                                    .clickable { onSelectAssistantMode(mode) }
+                                    .clickable {
+                                        if (mode != currentAssistantMode) {
+                                            if (isGameInProgress) {
+                                                pendingModeSwitch = mode
+                                            } else {
+                                                onSelectAssistantMode(mode)
+                                            }
+                                        }
+                                    }
                                     .padding(horizontal = 12.dp, vertical = 10.dp)
                                     .testTag("score_board_mode_${mode.name.lowercase()}"),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -402,6 +428,114 @@ fun SettingsDialog(
                     }
 
                     Spacer(modifier = Modifier.height(6.dp))
+                }
+            }
+
+            // Mid-game difficulty switch confirmation popup
+            val targetMode = pendingModeSwitch
+            if (targetMode != null) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.72f))
+                        .clickable { pendingModeSwitch = null }
+                        .padding(horizontal = 24.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(Color(0xFF0E0E15))
+                            .border(1.2.dp, Color(0xFF2B2B3C), RoundedCornerShape(24.dp))
+                            .clickable(enabled = false) {}
+                            .padding(22.dp)
+                            .testTag("mode_switch_confirm_dialog"),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFF191926))
+                                .border(1.dp, Color(0xFF323246), CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Refresh,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+
+                        Text(
+                            text = "SWITCH TO ${targetMode.title.uppercase()}?",
+                            color = Color.White,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Black,
+                            letterSpacing = 1.2.sp,
+                            textAlign = TextAlign.Center
+                        )
+
+                        Text(
+                            text = "You have a game in progress on ${currentAssistantMode.title}. To switch to ${targetMode.title}, your current board and score will be reset. Your coins and high scores will be kept.",
+                            color = Color(0xFFA0A0B4),
+                            fontSize = 13.sp,
+                            lineHeight = 18.sp,
+                            textAlign = TextAlign.Center
+                        )
+
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Button(
+                                onClick = {
+                                    pendingModeSwitch = null
+                                    onSelectAssistantMode(targetMode)
+                                    onDismiss()
+                                },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Color.White,
+                                    contentColor = Color.Black
+                                ),
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
+                                    .testTag("confirm_mode_switch_button")
+                            ) {
+                                Text(
+                                    text = "RESET & SWITCH",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Black,
+                                    letterSpacing = 1.2.sp
+                                )
+                            }
+
+                            OutlinedButton(
+                                onClick = { pendingModeSwitch = null },
+                                border = BorderStroke(1.dp, Color(0xFF323246)),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    contentColor = Color.White
+                                ),
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
+                                    .testTag("cancel_mode_switch_button")
+                            ) {
+                                Text(
+                                    text = "CANCEL",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 1.1.sp
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }

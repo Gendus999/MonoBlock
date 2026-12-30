@@ -18,8 +18,12 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -31,9 +35,9 @@ import androidx.compose.material.icons.rounded.CropSquare
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.GridView
-import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Vibration
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Switch
@@ -56,6 +60,7 @@ import java.util.Locale
 @Composable
 fun SettingsDialog(
     isOpen: Boolean,
+    coins: Int,
     currentAssistantMode: AssistantMode,
     highScoresByMode: Map<AssistantMode, Int>,
     onSelectAssistantMode: (AssistantMode) -> Unit,
@@ -77,98 +82,137 @@ fun SettingsDialog(
 
     AnimatedVisibility(
         visible = isOpen,
-        enter = fadeIn(tween(200)) + scaleIn(tween(200), initialScale = 0.92f),
+        enter = fadeIn(tween(200)) + scaleIn(tween(200), initialScale = 0.94f),
         exit = fadeOut(tween(150)) + scaleOut(tween(150)),
         modifier = modifier
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.85f)),
+                .background(Color.Black.copy(alpha = 0.88f))
+                .statusBarsPadding()
+                .navigationBarsPadding(),
             contentAlignment = Alignment.Center
         ) {
-            Box(
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth(0.92f)
-                    .fillMaxHeight(0.90f)
-                    .clip(RoundedCornerShape(24.dp))
+                    .fillMaxWidth(0.94f)
+                    .fillMaxHeight(0.92f)
+                    .clip(RoundedCornerShape(26.dp))
                     .background(Color(0xFF07070A))
-                    .border(1.dp, Color(0xFF22222E), RoundedCornerShape(24.dp))
-                    .padding(20.dp)
+                    .border(1.dp, Color(0xFF232330), RoundedCornerShape(26.dp))
                     .testTag("settings_dialog")
             ) {
-                Column(
+                // Sticky Top Bar (Settings title | Coin Pill | Close X)
+                Row(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                        .fillMaxWidth()
+                        .background(Color(0xFF0B0B11))
+                        .padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Header
+                    Text(
+                        text = "SETTINGS",
+                        color = Color.White,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = 1.6.sp
+                    )
+
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Text(
-                            text = "NASTAVENIA",
-                            color = Color.White,
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.Black,
-                            letterSpacing = 1.5.sp
+                        CoinPill(
+                            coins = coins,
+                            coinSize = 16.dp,
+                            fontSize = 13.sp,
+                            modifier = Modifier.testTag("settings_coin_pill")
                         )
 
                         IconButton(
                             onClick = onDismiss,
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .background(Color(0xFF16161E))
-                                .testTag("close_settings_button")
+                            modifier = Modifier.testTag("close_settings_button")
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Close,
-                                contentDescription = "Zavrieť nastavenia",
-                                tint = Color.White,
-                                modifier = Modifier.size(18.dp)
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0xFF171722))
+                                    .border(1.dp, Color(0xFF292938), CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Close,
+                                    contentDescription = "Close settings",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
                         }
                     }
+                }
 
-                    // 1. REKORDY SKÓRE PODĽA POMOCNÍKA (HIGH SCORES SECTION)
+                HorizontalDivider(color = Color(0xFF1E1E2B), thickness = 1.dp)
+
+                // Scrollable Settings Body
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 18.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    // 1. SCORE BOARD (also acts as the difficulty / assistant selector!)
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(18.dp))
-                            .background(Color(0xFF0F0F16))
+                            .background(Color(0xFF0E0E15))
                             .border(1.dp, Color(0xFF232332), RoundedCornerShape(18.dp))
                             .padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.EmojiEvents,
-                                contentDescription = null,
-                                tint = Color(0xFFFFD54F),
-                                modifier = Modifier.size(18.dp)
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.EmojiEvents,
+                                    contentDescription = null,
+                                    tint = Color(0xFFFFD54F),
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Text(
+                                    text = "SCORE BOARD",
+                                    color = Color.White,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Black,
+                                    letterSpacing = 1.1.sp
+                                )
+                            }
+
                             Text(
-                                text = "REKORDY SKÓRE",
-                                color = Color.White,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Black,
-                                letterSpacing = 1.sp
+                                text = "TAP TO SELECT",
+                                color = Color(0xFF7B7B90),
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.8.sp
                             )
                         }
 
-                        // Required order: 1. Lot, 2. Medium, 3. Low, 4. Off
+                        // Order: 1. Lot, 2. Medium, 3. Low, 4. Off
                         val scoreRows = listOf(
                             Triple("1. Lot", AssistantMode.LOT, Color(0xFFFF6E9C)),
                             Triple("2. Medium", AssistantMode.MEDIUM, Color(0xFFFFB300)),
                             Triple("3. Low", AssistantMode.LOW, Color(0xFF4CAF50)),
-                            Triple("4. Off", AssistantMode.OFF, Color(0xFF9E9EAA))
+                            Triple("4. Off", AssistantMode.OFF, Color(0xFFB4B4C4))
                         )
 
                         scoreRows.forEach { (label, mode, accentColor) ->
@@ -178,209 +222,134 @@ fun SettingsDialog(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
                                     .clip(RoundedCornerShape(12.dp))
-                                    .background(if (isActive) Color(0xFF1B1B26) else Color(0xFF0A0A10))
+                                    .background(if (isActive) Color(0xFF1A1A26) else Color(0xFF0A0A10))
                                     .border(
-                                        width = 1.dp,
-                                        color = if (isActive) accentColor.copy(alpha = 0.6f) else Color(0xFF181822),
+                                        width = if (isActive) 1.4.dp else 1.dp,
+                                        color = if (isActive) accentColor.copy(alpha = 0.85f) else Color(0xFF191924),
                                         shape = RoundedCornerShape(12.dp)
                                     )
-                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                    .clickable { onSelectAssistantMode(mode) }
+                                    .padding(horizontal = 12.dp, vertical = 10.dp)
+                                    .testTag("score_board_mode_${mode.name.lowercase()}"),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(9.dp)
                                 ) {
                                     Box(
                                         modifier = Modifier
-                                            .size(8.dp)
+                                            .size(9.dp)
                                             .clip(CircleShape)
                                             .background(accentColor)
                                     )
                                     Text(
                                         text = label,
                                         color = Color.White,
-                                        fontSize = 13.sp,
-                                        fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium
+                                        fontSize = 14.sp,
+                                        fontWeight = if (isActive) FontWeight.Black else FontWeight.Medium
                                     )
                                     if (isActive) {
-                                        Text(
-                                            text = "(aktívny)",
-                                            color = accentColor,
-                                            fontSize = 10.sp,
-                                            fontWeight = FontWeight.Bold
-                                        )
+                                        Box(
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(6.dp))
+                                                .background(accentColor.copy(alpha = 0.18f))
+                                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                                        ) {
+                                            Text(
+                                                text = "ACTIVE",
+                                                color = accentColor,
+                                                fontSize = 9.sp,
+                                                fontWeight = FontWeight.Black,
+                                                letterSpacing = 0.6.sp
+                                            )
+                                        }
                                     }
                                 }
 
                                 Text(
                                     text = formatter.format(score),
-                                    color = if (score > 0) Color.White else Color(0xFF6B6B78),
+                                    color = if (score > 0 || isActive) Color.White else Color(0xFF6B6B78),
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Black
                                 )
                             }
                         }
-                    }
 
-                    // 2. POMOCNÍK SETTING (OFF / LOW / MEDIUM / LOT)
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(18.dp))
-                            .background(Color(0xFF0F0F16))
-                            .border(1.dp, Color(0xFF232332), RoundedCornerShape(18.dp))
-                            .padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Psychology,
-                                contentDescription = null,
-                                tint = Color(0xFF64B5F6),
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Text(
-                                text = "POMOCNÍK",
-                                color = Color.White,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Black,
-                                letterSpacing = 1.sp
-                            )
-                        }
-
-                        // 4 Mode selection buttons
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            val selectableModes = listOf(
-                                AssistantMode.OFF,
-                                AssistantMode.LOW,
-                                AssistantMode.MEDIUM,
-                                AssistantMode.LOT
-                            )
-
-                            selectableModes.forEach { mode ->
-                                val isSelected = mode == currentAssistantMode
-                                val btnColor = when (mode) {
-                                    AssistantMode.LOT -> Color(0xFFFF6E9C)
-                                    AssistantMode.MEDIUM -> Color(0xFFFFB300)
-                                    AssistantMode.LOW -> Color(0xFF4CAF50)
-                                    AssistantMode.OFF -> Color(0xFF9E9EAA)
-                                }
-
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(if (isSelected) btnColor else Color(0xFF14141E))
-                                        .border(
-                                            width = 1.dp,
-                                            color = if (isSelected) Color.White.copy(alpha = 0.7f) else Color(0xFF20202E),
-                                            shape = RoundedCornerShape(12.dp)
-                                        )
-                                        .clickable { onSelectAssistantMode(mode) }
-                                        .padding(vertical = 10.dp)
-                                        .testTag("assistant_mode_${mode.name.lowercase()}"),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = mode.title,
-                                        color = if (isSelected) Color.Black else Color.White,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Black
-                                    )
-                                }
-                            }
-                        }
-
-                        // Description of current assistant mode
+                        // Active mode helper description
                         Text(
                             text = currentAssistantMode.description,
-                            color = Color(0xFF9696A8),
+                            color = Color(0xFF9393A6),
                             fontSize = 11.sp,
-                            lineHeight = 14.sp
+                            lineHeight = 15.sp,
+                            modifier = Modifier.padding(top = 2.dp, start = 2.dp)
                         )
                     }
 
-                    // Section Divider
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 4.dp, bottom = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "ZOBRAZENIE A OVLÁDANIE",
-                            color = Color(0xFF7A7A8E),
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.sp
-                        )
-                    }
+                    // 2. PLAY BOARD CUSTOMIZATION
+                    SectionHeader(title = "PLAY BOARD")
 
-                    // Vibrations Setting Row
-                    SettingToggleRow(
-                        icon = Icons.Rounded.Vibration,
-                        title = "Vibrácie",
-                        subtitle = if (isHapticsEnabled) "Zapnuté" else "Vypnuté",
-                        isChecked = isHapticsEnabled,
-                        onToggle = onToggleHaptics,
-                        testTag = "vibration_switch"
-                    )
-
-                    // Extraordinary Blocks Setting Row
-                    SettingToggleRow(
-                        icon = Icons.Rounded.AutoAwesome,
-                        title = "Extraordinary Blocks",
-                        subtitle = if (isExtraordinaryEnabled) "Špeciálne tvary (C, U, kríž, rám...)" else "Vypnuté (iba klasické tvary)",
-                        isChecked = isExtraordinaryEnabled,
-                        onToggle = onToggleExtraordinary,
-                        testTag = "extraordinary_blocks_switch"
-                    )
-
-                    // White Board Border Setting Row
+                    // Borders Toggles
                     SettingToggleRow(
                         icon = Icons.Rounded.CropSquare,
-                        title = "Svetlý biely rámček",
-                        subtitle = if (isWhiteBorderEnabled) "Zapnutý (zvýraznené plátno)" else "Vypnutý (jemný tmavý okraj)",
+                        title = "Outer Board Border",
+                        subtitle = if (isWhiteBorderEnabled) "Crisp white frame around the board" else "Subtle dark frame",
                         isChecked = isWhiteBorderEnabled,
                         onToggle = onToggleWhiteBorder,
                         testTag = "white_border_switch"
                     )
 
-                    // Grid Cells White Border Setting Row
                     SettingToggleRow(
                         icon = Icons.Rounded.GridView,
-                        title = "Biele políčka plátna",
-                        subtitle = if (isGridBorderEnabled) "Zapnuté (biele obrysy 8×8 kociek)" else "Vypnuté (pôvodné tmavé políčka)",
+                        title = "Grid Cell Borders",
+                        subtitle = if (isGridBorderEnabled) "White outlines on 8×8 grid cells" else "Subtle dark cell outlines",
                         isChecked = isGridBorderEnabled,
                         onToggle = onToggleGridBorder,
                         testTag = "grid_border_switch"
                     )
 
-                    // Puzzle White Border Setting Row
                     SettingToggleRow(
                         icon = Icons.Rounded.Extension,
-                        title = "Biely rámček Puzzle",
-                        subtitle = if (isPuzzleBorderEnabled) "Zapnutý (zvýraznené puzzle dieliky)" else "Vypnutý (jemný tmavý okraj)",
+                        title = "Piece Tray Borders",
+                        subtitle = if (isPuzzleBorderEnabled) "Highlighted borders on piece slots" else "Subtle dark tray slots",
                         isChecked = isPuzzleBorderEnabled,
                         onToggle = onTogglePuzzleBorder,
                         testTag = "puzzle_border_switch"
                     )
 
-                    // Restart Game Row / Button
+                    // 3. CONTROLS & GAMEPLAY
+                    SectionHeader(title = "CONTROLS & GAMEPLAY")
+
+                    SettingToggleRow(
+                        icon = Icons.Rounded.Vibration,
+                        title = "Haptic Feedback",
+                        subtitle = if (isHapticsEnabled) "On" else "Off",
+                        isChecked = isHapticsEnabled,
+                        onToggle = onToggleHaptics,
+                        testTag = "vibration_switch"
+                    )
+
+                    SettingToggleRow(
+                        icon = Icons.Rounded.AutoAwesome,
+                        title = "Extraordinary Blocks",
+                        subtitle = if (isExtraordinaryEnabled) "Special shapes enabled (C, U, cross, frame)" else "Classic shapes only",
+                        isChecked = isExtraordinaryEnabled,
+                        onToggle = onToggleExtraordinary,
+                        testTag = "extraordinary_blocks_switch"
+                    )
+
+                    // 4. ACTIONS
+                    SectionHeader(title = "ACTIONS")
+
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .heightIn(min = 56.dp)
                             .clip(RoundedCornerShape(16.dp))
-                            .background(Color(0xFF0F0F16))
+                            .background(Color(0xFF0E0E15))
                             .border(1.dp, Color(0xFF232332), RoundedCornerShape(16.dp))
                             .clickable {
                                 onRestartGame()
@@ -403,33 +372,29 @@ fun SettingsDialog(
                             )
                             Column {
                                 Text(
-                                    text = "Reštartovať hru",
+                                    text = "Restart Game",
                                     color = Color.White,
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    text = "Vynulovať aktuálne skóre a dosku",
+                                    text = "Reset score and clear the board",
                                     color = Color(0xFF7A7A88),
-                                    fontSize = 12.sp
+                                    fontSize = 11.sp
                                 )
                             }
                         }
 
-                        IconButton(
-                            onClick = {
-                                onRestartGame()
-                                onDismiss()
-                            },
+                        Box(
                             modifier = Modifier
-                                .size(36.dp)
+                                .size(34.dp)
                                 .clip(CircleShape)
-                                .background(Color.White)
-                                .testTag("restart_game_dialog_button")
+                                .background(Color.White),
+                            contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Refresh,
-                                contentDescription = "Reštartovať",
+                                contentDescription = "Restart game",
                                 tint = Color.Black,
                                 modifier = Modifier.size(18.dp)
                             )
@@ -440,6 +405,24 @@ fun SettingsDialog(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SectionHeader(title: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 6.dp, start = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = title,
+            color = Color(0xFF7A7A8E),
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 1.2.sp
+        )
     }
 }
 
@@ -456,15 +439,16 @@ private fun SettingToggleRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .heightIn(min = 56.dp)
             .clip(RoundedCornerShape(16.dp))
-            .background(if (isChecked) Color(0xFF13131A) else Color(0xFF0F0F16))
+            .background(if (isChecked) Color(0xFF13131B) else Color(0xFF0E0E15))
             .border(
                 width = 1.dp,
-                color = if (isChecked) Color(0xFF282836) else Color(0xFF1E1E2A),
+                color = if (isChecked) Color(0xFF282838) else Color(0xFF1E1E2A),
                 shape = RoundedCornerShape(16.dp)
             )
             .clickable(onClick = onToggle)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -494,6 +478,8 @@ private fun SettingToggleRow(
                 )
             }
         }
+
+        Spacer(modifier = Modifier.width(8.dp))
 
         Switch(
             checked = isChecked,

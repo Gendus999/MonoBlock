@@ -1,6 +1,6 @@
 {
-  "name": "Block Blast",
-  "description": "Minimalistická Block Blast logická hra s čiernym pozadím, žiariacimi bielymi blokmi a plynulými animáciami.",
+  "name": "MonoBlock",
+  "description": "Minimalist MonoBlock puzzle game with dark obsidian canvas, glowing customizable blocks, coin revives, and smooth animations.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

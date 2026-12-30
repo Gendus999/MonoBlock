@@ -167,6 +167,7 @@ fun BlockBlastScreen(
         // 5. Settings Modal
         SettingsDialog(
             isOpen = isSettingsOpen,
+            coins = gameState.coins,
             currentAssistantMode = gameState.assistantMode,
             highScoresByMode = gameState.highScoresByMode,
             onSelectAssistantMode = { viewModel.setAssistantMode(it) },
@@ -192,6 +193,12 @@ fun BlockBlastScreen(
             isVisible = isEndingScreenVisible,
             score = gameState.score,
             highScore = gameState.highScore,
+            coins = gameState.coins,
+            onReviveClicked = {
+                if (viewModel.reviveGame()) {
+                    isEndingScreenVisible = false
+                }
+            },
             onRestartClicked = {
                 isEndingScreenVisible = false
                 viewModel.restartGame()

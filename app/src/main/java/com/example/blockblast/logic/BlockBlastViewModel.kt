@@ -9,9 +9,11 @@ import androidx.lifecycle.viewModelScope
 import com.example.blockblast.audio.GameHaptics
 import com.example.blockblast.model.AssistantMode
 import com.example.blockblast.model.BlockPiece
+import com.example.blockblast.model.COIN_SCORE_INTERVAL
 import com.example.blockblast.model.FloatingAlert
 import com.example.blockblast.model.GRID_SIZE
 import com.example.blockblast.model.GameState
+import com.example.blockblast.model.REVIVE_COIN_COST
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -54,6 +56,7 @@ class BlockBlastViewModel(application: Application) : AndroidViewModel(applicati
         val savedModeStr = prefs.getString("ASSISTANT_MODE", AssistantMode.OFF.name)
         val savedAssistantMode = AssistantMode.fromString(savedModeStr)
 
+        val savedCoins = prefs.getInt("COINS", 0).coerceAtLeast(0)
         val savedExtraordinary = prefs.getBoolean("EXTRAORDINARY_BLOCKS", false)
         val savedWhiteBorder = prefs.getBoolean("WHITE_BORDER", true)
         val savedPuzzleBorder = prefs.getBoolean("PUZZLE_BORDER", false)
@@ -67,6 +70,8 @@ class BlockBlastViewModel(application: Application) : AndroidViewModel(applicati
             val emptyGrid = List(GRID_SIZE) { List(GRID_SIZE) { 0 } }
             it.copy(
                 highScore = currentHigh,
+                coins = savedCoins,
+                lastCoinMilestone = 0,
                 assistantMode = savedAssistantMode,
                 highScoresByMode = scoresMap,
                 isExtraordinaryEnabled = savedExtraordinary,
@@ -410,6 +415,13 @@ class BlockBlastViewModel(application: Application) : AndroidViewModel(applicati
                 updatedHighScores
             }
 
+            val newCoinMilestone = newScore / COIN_SCORE_INTERVAL
+            val earnedCoins = (newCoinMilestone - state.lastCoinMilestone).coerceAtLeast(0)
+            val updatedCoins = state.coins + earnedCoins
+            if (earnedCoins > 0) {
+                prefs.edit().putInt("COINS", updatedCoins).apply()
+            }
+
             haptics.blastClear(totalLines)
 
             _gameState.value = state.copy(
@@ -417,6 +429,8 @@ class BlockBlastViewModel(application: Application) : AndroidViewModel(applicati
                 candidatePieces = finalCandidates,
                 score = newScore,
                 highScore = postBlastHigh,
+                coins = updatedCoins,
+                lastCoinMilestone = maxOf(state.lastCoinMilestone, newCoinMilestone),
                 highScoresByMode = finalHighScores,
                 comboStreak = newCombo,
                 blastingCells = blastCoords,
@@ -452,6 +466,13 @@ class BlockBlastViewModel(application: Application) : AndroidViewModel(applicati
             }
         } else {
             // No lines cleared
+            val newCoinMilestone = newScore / COIN_SCORE_INTERVAL
+            val earnedCoins = (newCoinMilestone - state.lastCoinMilestone).coerceAtLeast(0)
+            val updatedCoins = state.coins + earnedCoins
+            if (earnedCoins > 0) {
+                prefs.edit().putInt("COINS", updatedCoins).apply()
+            }
+
             val gameOver = checkGameOver(finalCandidates, updatedGrid.map { it.toList() })
             if (gameOver) {
                 haptics.gameOver()
@@ -462,6 +483,8 @@ class BlockBlastViewModel(application: Application) : AndroidViewModel(applicati
                 candidatePieces = finalCandidates,
                 score = newScore,
                 highScore = newHigh,
+                coins = updatedCoins,
+                lastCoinMilestone = maxOf(state.lastCoinMilestone, newCoinMilestone),
                 highScoresByMode = updatedHighScores,
                 comboStreak = 0,
                 blastingCells = emptySet(),
@@ -469,6 +492,41 @@ class BlockBlastViewModel(application: Application) : AndroidViewModel(applicati
                 selectedPieceIndex = null
             )
         }
+    }
+
+    fun reviveGame(): Boolean {
+        val current = _gameState.value
+        if (!current.isGameOver || current.coins < REVIVE_COIN_COST) return false
+
+        val remainingCoins = current.coins - REVIVE_COIN_COST
+        prefs.edit().putInt("COINS", remainingCoins).apply()
+        haptics.blastClear(2)
+        _dragState.value = DragState()
+
+        val emptyGrid = List(GRID_SIZE) { List(GRID_SIZE) { 0 } }
+        val keptCandidates = if (current.candidatePieces.all { it == null }) {
+            BlockPiece.generateAssistedPieceSet(
+                grid = emptyGrid,
+                assistantMode = current.assistantMode,
+                allowExtraordinary = current.isExtraordinaryEnabled
+            )
+        } else {
+            current.candidatePieces
+        }
+
+        _gameState.update {
+            it.copy(
+                grid = emptyGrid,
+                candidatePieces = keptCandidates,
+                coins = remainingCoins,
+                comboStreak = 0,
+                isGameOver = false,
+                blastingCells = emptySet(),
+                floatingAlert = null,
+                selectedPieceIndex = null
+            )
+        }
+        return true
     }
 
     fun restartGame() {
@@ -487,6 +545,8 @@ class BlockBlastViewModel(application: Application) : AndroidViewModel(applicati
                 ),
                 score = 0,
                 highScore = modeHigh,
+                coins = current.coins,
+                lastCoinMilestone = 0,
                 assistantMode = current.assistantMode,
                 highScoresByMode = current.highScoresByMode,
                 comboStreak = 0,
@@ -506,7 +566,6 @@ class BlockBlastViewModel(application: Application) : AndroidViewModel(applicati
     fun setAssistantMode(mode: AssistantMode) {
         prefs.edit().putString("ASSISTANT_MODE", mode.name).apply()
         _gameState.update {
-            val emptyGrid = List(GRID_SIZE) { List(GRID_SIZE) { 0 } }
             val modeHigh = it.highScoresByMode[mode] ?: 0
             it.copy(
                 assistantMode = mode,

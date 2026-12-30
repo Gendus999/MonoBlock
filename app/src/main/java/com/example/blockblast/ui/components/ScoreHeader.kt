@@ -57,19 +57,23 @@ fun ScoreHeader(
         // Left: Simple Settings Gear Icon Button
         IconButton(
             onClick = onOpenSettings,
-            modifier = Modifier
-                .size(42.dp)
-                .clip(CircleShape)
-                .background(Color(0xFF0C0C10))
-                .border(1.dp, Color(0xFF1E1E26), CircleShape)
-                .testTag("settings_button")
+            modifier = Modifier.testTag("settings_button")
         ) {
-            Icon(
-                imageVector = Icons.Rounded.Settings,
-                contentDescription = "Nastavenia",
-                tint = Color.White,
-                modifier = Modifier.size(20.dp)
-            )
+            Box(
+                modifier = Modifier
+                    .size(42.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFF0C0C10))
+                    .border(1.dp, Color(0xFF1E1E26), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Settings,
+                    contentDescription = "Settings",
+                    tint = Color.White,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
         }
 
         // Center: Best Score on top, Score rn below

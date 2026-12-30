@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 
 /**
  * Draws a minimalist glowing white block with depth, soft outer glow halo,
@@ -79,8 +80,8 @@ fun DrawScope.drawGlowingWhiteBlock(
     val grayTop = Color(0xFF555566)
     val grayBottom = Color(0xFF383844)
 
-    val currentTop = androidx.compose.ui.graphics.lerp(normalTop, grayTop, grayFactor)
-    val currentBottom = androidx.compose.ui.graphics.lerp(normalBottom, grayBottom, grayFactor)
+    val currentTop = lerp(normalTop, grayTop, grayFactor)
+    val currentBottom = lerp(normalBottom, grayBottom, grayFactor)
 
     val coreBrush = Brush.verticalGradient(
         colors = listOf(
@@ -138,7 +139,7 @@ fun DrawScope.drawEmptySlot(
     cornerRadiusPx: Float = 12f,
     hasWhiteBorder: Boolean = false
 ) {
-    // Cell background - subtly, gently lighter so the 8x8 grid cells are clearly visible
+    // Cell background
     drawRoundRect(
         color = Color(0xFF14141E),
         topLeft = topLeft,

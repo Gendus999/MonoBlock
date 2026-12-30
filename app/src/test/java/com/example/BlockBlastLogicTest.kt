@@ -154,4 +154,10 @@ class BlockBlastLogicTest {
         // Check grid is unmodified at other empty spots
         assertEquals(initialScore, viewModel.gameState.value.score)
     }
+
+    @Test
+    fun `test revive fails when not game over or insufficient coins`() {
+        assertFalse(viewModel.reviveGame())
+        assertEquals(0, viewModel.gameState.value.coins)
+    }
 }

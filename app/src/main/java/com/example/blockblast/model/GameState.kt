@@ -1,6 +1,8 @@
 package com.example.blockblast.model
 
 const val GRID_SIZE = 8
+const val COIN_SCORE_INTERVAL = 10_000
+const val REVIVE_COIN_COST = 5
 
 data class FloatingAlert(
     val id: Long = System.currentTimeMillis(),
@@ -13,6 +15,8 @@ data class GameState(
     val candidatePieces: List<BlockPiece?> = BlockPiece.generatePieceSet(),
     val score: Int = 0,
     val highScore: Int = 0,
+    val coins: Int = 0,
+    val lastCoinMilestone: Int = 0,
     val assistantMode: AssistantMode = AssistantMode.OFF,
     val highScoresByMode: Map<AssistantMode, Int> = mapOf(
         AssistantMode.LOT to 0,

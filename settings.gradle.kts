@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "Block Blast"
+rootProject.name = "MonoBlock"
 
 include(":app")

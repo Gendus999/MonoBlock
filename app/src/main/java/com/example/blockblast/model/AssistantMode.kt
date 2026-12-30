@@ -7,22 +7,22 @@ enum class AssistantMode(
 ) {
     LOT(
         title = "Lot",
-        description = "Veľká pomoc – aktívne vyberá dieliky na dokončenie línií a kombá.",
+        description = "High assistance – actively picks pieces to complete lines and combos.",
         prefKey = "HIGH_SCORE_LOT"
     ),
     MEDIUM(
         title = "Medium",
-        description = "Stredná pomoc – častejšie ponúkne vhodný kúsok na vyčistenie dosky.",
+        description = "Balanced assistance – often suggests pieces to help clear the board.",
         prefKey = "HIGH_SCORE_MEDIUM"
     ),
     LOW(
         title = "Low",
-        description = "Mierna pomoc – občas jemne pomôže potrebným tvarom.",
+        description = "Light assistance – occasionally offers a helpful shape.",
         prefKey = "HIGH_SCORE_LOW"
     ),
     OFF(
         title = "Off",
-        description = "Vypnutý – čisté náhodné generovanie dielikov bez asistencie.",
+        description = "Disabled – pure random piece generation with no assistance.",
         prefKey = "HIGH_SCORE_OFF"
     );
 

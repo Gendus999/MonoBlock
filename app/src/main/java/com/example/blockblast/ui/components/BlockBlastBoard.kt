@@ -170,7 +170,7 @@ fun BlockBlastBoard(
                             alpha = vanishAlpha
                         )
                     } else if (isFilled) {
-                        // Draw standard glowing white block (smoothly grays out on game over)
+                        // Draw glowing white block (smoothly grays out on game over)
                         drawGlowingWhiteBlock(
                             topLeft = topLeft,
                             size = cellSizeObject,

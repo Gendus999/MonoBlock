@@ -1,6 +1,6 @@
 {
-  "versionCode": 2,
-  "versionName": "1.1",
+  "versionCode": 3,
+  "versionName": "1.2",
   "apkUrl": "https://raw.githubusercontent.com/Gendus999/MonoBlock/main/release/MonoBlock.apk",
-  "notes": "In-app GitHub updates, Coins & Revive system, English Settings, and mid-game difficulty switch prompt."
+  "notes": "Show Best Score toggle, smooth digit roll score animation, and Grid Cell Outline slider (0-100)."
 }
